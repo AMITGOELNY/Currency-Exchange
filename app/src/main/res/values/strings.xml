@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DolarApp</string>
+    <string name="exchange_calculator">Exchange calculator</string>
+    <string name="choose_currency">Choose currency</string>
+    <string name="usdc">USDc</string>
+    <string name="swap_currencies">Swap currencies</string>
+    <string name="enter_amount">Enter amount</string>
+    <string name="rate_format">1 USDc = %1$s %2$s</string>
+    <string name="error_loading_rates">Error loading exchange rates</string>
+    <string name="retry">Retry</string>
+    <string name="last_updated">Last updated: %1$s</string>
+</resources>
