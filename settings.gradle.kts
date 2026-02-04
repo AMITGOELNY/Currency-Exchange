@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "DolarApp"
+rootProject.name = "Currency Exchange"
 include(":app")
