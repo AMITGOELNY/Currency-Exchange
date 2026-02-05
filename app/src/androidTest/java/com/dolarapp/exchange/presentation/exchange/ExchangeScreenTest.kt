@@ -49,20 +49,21 @@ class ExchangeScreenTest {
         setContent()
 
         composeTestRule
-            .onNodeWithText("Currency Exchange")
+            .onNodeWithText("Exchange calculator")
             .assertIsDisplayed()
     }
 
     @Test
-    fun displaysYouSendAndYouReceiveLabels() {
+    fun displaysBothCurrencyInputFields() {
         setContent()
 
+        // Both USDC and target currency should be visible
         composeTestRule
-            .onNodeWithText("You send")
+            .onNodeWithText("USDC")
             .assertIsDisplayed()
 
         composeTestRule
-            .onNodeWithText("You receive")
+            .onNodeWithText("MXN")
             .assertIsDisplayed()
     }
 
@@ -136,7 +137,7 @@ class ExchangeScreenTest {
         // Loading indicator should be visible (CircularProgressIndicator doesn't have text)
         // The content alpha should be reduced
         composeTestRule
-            .onNodeWithText("Currency Exchange")
+            .onNodeWithText("Exchange calculator")
             .assertIsDisplayed()
     }
 
