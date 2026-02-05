@@ -144,7 +144,8 @@ class ExchangeViewModel @Inject constructor(
 
     private fun calculateTargetAmount(usdcAmount: String) {
         val rate = _state.value.exchangeRate ?: return
-        val amount = usdcAmount.toBigDecimalOrNull() ?: BigDecimal.ZERO
+        val sanitized = sanitizeInput(usdcAmount)
+        val amount = sanitized.toBigDecimalOrNull() ?: BigDecimal.ZERO
 
         val converted = if (_state.value.isSwapped) {
             convertCurrency(amount, rate, fromUsdc = false)
@@ -159,7 +160,8 @@ class ExchangeViewModel @Inject constructor(
 
     private fun calculateUsdcAmount(targetAmount: String) {
         val rate = _state.value.exchangeRate ?: return
-        val amount = targetAmount.toBigDecimalOrNull() ?: BigDecimal.ZERO
+        val sanitized = sanitizeInput(targetAmount)
+        val amount = sanitized.toBigDecimalOrNull() ?: BigDecimal.ZERO
 
         val converted = if (_state.value.isSwapped) {
             convertCurrency(amount, rate, fromUsdc = true)
@@ -182,8 +184,25 @@ class ExchangeViewModel @Inject constructor(
 
     private fun isValidInput(input: String): Boolean {
         if (input.isEmpty()) return true
+        // Allow digits with optional single decimal point
+        if (!input.matches(Regex("^\\d*\\.?\\d*$"))) return false
+        // Prevent very large numbers (max 15 digits before decimal)
+        val parts = input.split(".")
+        if (parts[0].length > 15) return false
+        // Prevent too many decimal places (max 6)
+        if (parts.size > 1 && parts[1].length > 6) return false
+        return true
+    }
 
-        return input.matches(Regex("^\\d*\\.?\\d*$"))
+    private fun sanitizeInput(input: String): String {
+        if (input.isEmpty()) return input
+        // Remove leading zeros except for "0." case
+        val sanitized = input.trimStart('0')
+        return when {
+            sanitized.isEmpty() -> "0"
+            sanitized.startsWith(".") -> "0$sanitized"
+            else -> sanitized
+        }
     }
 
     fun onDispatch(intent: ExchangeIntent) {

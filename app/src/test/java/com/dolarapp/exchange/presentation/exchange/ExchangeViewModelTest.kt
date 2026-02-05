@@ -205,4 +205,83 @@ class ExchangeViewModelTest {
 
         viewModel.state.value.error.shouldBeNull()
     }
+
+    // Input validation tests
+
+    @Test
+    fun `UpdateUsdcAmount rejects input with too many digits`() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        // 16 digits should be rejected (max 15)
+        viewModel.onDispatch(ExchangeIntent.UpdateUsdcAmount("1234567890123456"))
+        advanceUntilIdle()
+
+        viewModel.state.value.usdcAmount shouldBe ""
+    }
+
+    @Test
+    fun `UpdateUsdcAmount rejects input with too many decimal places`() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        // 7 decimal places should be rejected (max 6)
+        viewModel.onDispatch(ExchangeIntent.UpdateUsdcAmount("1.1234567"))
+        advanceUntilIdle()
+
+        viewModel.state.value.usdcAmount shouldBe ""
+    }
+
+    @Test
+    fun `UpdateUsdcAmount accepts valid decimal input`() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onDispatch(ExchangeIntent.UpdateUsdcAmount("123.456"))
+        advanceUntilIdle()
+
+        viewModel.state.value.usdcAmount shouldBe "123.456"
+    }
+
+    @Test
+    fun `calculation handles leading zeros correctly`() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        // "007" should be sanitized to "7" for calculation
+        viewModel.onDispatch(ExchangeIntent.UpdateUsdcAmount("007"))
+        advanceUntilIdle()
+
+        viewModel.state.value.usdcAmount shouldBe "007"
+        // Target should be calculated as 7 * 17.50 = 122.5
+        viewModel.state.value.targetAmount shouldBe "122.5"
+    }
+
+    @Test
+    fun `calculation handles leading decimal correctly`() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        // ".5" should be sanitized to "0.5" for calculation
+        viewModel.onDispatch(ExchangeIntent.UpdateUsdcAmount(".5"))
+        advanceUntilIdle()
+
+        viewModel.state.value.usdcAmount shouldBe ".5"
+        // Target should be calculated as 0.5 * 17.50 = 8.75
+        viewModel.state.value.targetAmount shouldBe "8.75"
+    }
+
+    @Test
+    fun `UpdateUsdcAmount accepts empty string`() = runTest(testDispatcher) {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onDispatch(ExchangeIntent.UpdateUsdcAmount("100"))
+        advanceUntilIdle()
+        viewModel.onDispatch(ExchangeIntent.UpdateUsdcAmount(""))
+        advanceUntilIdle()
+
+        viewModel.state.value.usdcAmount shouldBe ""
+        viewModel.state.value.targetAmount shouldBe ""
+    }
 }

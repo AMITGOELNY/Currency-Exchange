@@ -27,4 +27,13 @@
 
     <!-- Input -->
     <string name="amount_placeholder">0.00</string>
+
+    <!-- Errors -->
+    <string name="error_network">Unable to connect. Check your internet connection.</string>
+    <string name="error_load_rates">Failed to load exchange rates</string>
+    <string name="error_unknown">Something went wrong</string>
+
+    <!-- Rate Info -->
+    <string name="last_updated">Updated %1$s</string>
+    <string name="just_now">just now</string>
 </resources>

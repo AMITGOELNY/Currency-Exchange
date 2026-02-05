@@ -1,6 +1,7 @@
 package com.dolarapp.exchange.presentation.exchange
 
 import android.view.HapticFeedbackConstants
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -8,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,12 +49,16 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dolarapp.exchange.R
 import com.dolarapp.exchange.domain.model.Currency
+import com.dolarapp.exchange.domain.model.ExchangeRate
 import com.dolarapp.exchange.presentation.exchange.components.CurrencyBottomSheet
 import com.dolarapp.exchange.presentation.exchange.components.CurrencyInputField
+import com.dolarapp.exchange.presentation.exchange.components.RateShimmer
 import com.dolarapp.exchange.presentation.exchange.components.SwapButton
 import com.dolarapp.exchange.presentation.theme.DolarAppTheme
 import kotlinx.coroutines.flow.collectLatest
+import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.Instant
 
 @Composable
 fun ExchangeScreen(
@@ -125,136 +132,118 @@ internal fun ExchangeScreenContent(
             }
         }
     ) { paddingValues ->
-        Box(
+        PullToRefreshBox(
+            isRefreshing = state.isLoading && state.exchangeRate != null,
+            onRefresh = { onDispatch(ExchangeIntent.RefreshRates) },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 24.dp)
-                    .alpha(contentAlpha),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Top input field (USDC or Target based on swap state)
-                val topCurrency = if (state.isSwapped) state.selectedCurrency else Currency.USDC
-                val topAmount = if (state.isSwapped) state.targetAmount else state.usdcAmount
-                val topLabel = youSendLabel
-                val onTopAmountChange: (String) -> Unit = if (state.isSwapped) {
-                    { onDispatch(ExchangeIntent.UpdateTargetAmount(it)) }
-                } else {
-                    { onDispatch(ExchangeIntent.UpdateUsdcAmount(it)) }
-                }
-
-                CurrencyInputField(
-                    currency = topCurrency,
-                    amount = topAmount,
-                    onAmountChange = onTopAmountChange,
-                    onCurrencyClick = if (state.isSwapped) {
-                        { showCurrencySheet = true }
-                    } else null,
-                    label = topLabel,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Swap button
-                SwapButton(
-                    onClick = { onDispatch(ExchangeIntent.SwapCurrencies) }
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Bottom input field (Target or USDC based on swap state)
-                val bottomCurrency = if (state.isSwapped) Currency.USDC else state.selectedCurrency
-                val bottomAmount = if (state.isSwapped) state.usdcAmount else state.targetAmount
-                val bottomLabel = youReceiveLabel
-                val onBottomAmountChange: (String) -> Unit = if (state.isSwapped) {
-                    { onDispatch(ExchangeIntent.UpdateUsdcAmount(it)) }
-                } else {
-                    { onDispatch(ExchangeIntent.UpdateTargetAmount(it)) }
-                }
-
-                CurrencyInputField(
-                    currency = bottomCurrency,
-                    amount = bottomAmount,
-                    onAmountChange = onBottomAmountChange,
-                    onCurrencyClick = if (!state.isSwapped) {
-                        { showCurrencySheet = true }
-                    } else null,
-                    label = bottomLabel,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(modifier = Modifier.height(32.dp))
-
-                // Exchange rate display
-                AnimatedVisibility(
-                    visible = state.exchangeRate != null,
-                    enter = fadeIn() + slideInVertically(),
-                    exit = fadeOut() + slideOutVertically()
+            Box(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 24.dp)
+                        .alpha(contentAlpha),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    state.exchangeRate?.let { rate ->
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    // Top input field (USDC or Target based on swap state)
+                    val topCurrency = if (state.isSwapped) state.selectedCurrency else Currency.USDC
+                    val topAmount = if (state.isSwapped) state.targetAmount else state.usdcAmount
+                    val topLabel = youSendLabel
+                    val onTopAmountChange: (String) -> Unit = if (state.isSwapped) {
+                        { onDispatch(ExchangeIntent.UpdateTargetAmount(it)) }
+                    } else {
+                        { onDispatch(ExchangeIntent.UpdateUsdcAmount(it)) }
+                    }
+
+                    CurrencyInputField(
+                        currency = topCurrency,
+                        amount = topAmount,
+                        onAmountChange = onTopAmountChange,
+                        onCurrencyClick = if (state.isSwapped) {
+                            { showCurrencySheet = true }
+                        } else null,
+                        label = topLabel,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Swap button
+                    SwapButton(
+                        onClick = { onDispatch(ExchangeIntent.SwapCurrencies) }
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Bottom input field (Target or USDC based on swap state)
+                    val bottomCurrency = if (state.isSwapped) Currency.USDC else state.selectedCurrency
+                    val bottomAmount = if (state.isSwapped) state.usdcAmount else state.targetAmount
+                    val bottomLabel = youReceiveLabel
+                    val onBottomAmountChange: (String) -> Unit = if (state.isSwapped) {
+                        { onDispatch(ExchangeIntent.UpdateUsdcAmount(it)) }
+                    } else {
+                        { onDispatch(ExchangeIntent.UpdateTargetAmount(it)) }
+                    }
+
+                    CurrencyInputField(
+                        currency = bottomCurrency,
+                        amount = bottomAmount,
+                        onAmountChange = onBottomAmountChange,
+                        onCurrencyClick = if (!state.isSwapped) {
+                            { showCurrencySheet = true }
+                        } else null,
+                        label = bottomLabel,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(32.dp))
+
+                    // Exchange rate display with shimmer loading
+                    RateDisplay(
+                        rate = state.exchangeRate,
+                        currencyCode = state.selectedCurrency.code,
+                        isLoading = state.isLoading
+                    )
+
+                    Spacer(modifier = Modifier.weight(1f))
+
+                    // Error with retry
+                    AnimatedVisibility(
+                        visible = state.error != null,
+                        enter = fadeIn() + slideInVertically { it },
+                        exit = fadeOut() + slideOutVertically { it }
+                    ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                            modifier = Modifier.padding(bottom = 24.dp)
                         ) {
                             Text(
-                                text = stringResource(
-                                    R.string.rate_format,
-                                    rate.askRate.setScale(4, RoundingMode.HALF_UP).toPlainString(),
-                                    state.selectedCurrency.code
-                                ),
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = state.error ?: "",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.error,
+                                textAlign = TextAlign.Center
                             )
-                            Text(
-                                text = stringResource(R.string.rate_updates_automatically),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                            )
+                            TextButton(onClick = { onDispatch(ExchangeIntent.RefreshRates) }) {
+                                Text(stringResource(R.string.retry))
+                            }
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.weight(1f))
-
-                // Error with retry
-                AnimatedVisibility(
-                    visible = state.error != null,
-                    enter = fadeIn() + slideInVertically { it },
-                    exit = fadeOut() + slideOutVertically { it }
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(bottom = 24.dp)
+                // Initial loading overlay
+                if (state.isLoading && state.exchangeRate == null) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = state.error ?: "",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error,
-                            textAlign = TextAlign.Center
+                        CircularProgressIndicator(
+                            color = MaterialTheme.colorScheme.primary
                         )
-                        TextButton(onClick = { onDispatch(ExchangeIntent.RefreshRates) }) {
-                            Text(stringResource(R.string.retry))
-                        }
                     }
-                }
-            }
-
-            // Loading overlay
-            if (state.isLoading && state.exchangeRate == null) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.primary
-                    )
                 }
             }
         }
@@ -274,6 +263,61 @@ internal fun ExchangeScreenContent(
     }
 }
 
+@Composable
+private fun RateDisplay(
+    rate: ExchangeRate?,
+    currencyCode: String,
+    isLoading: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        AnimatedContent(
+            targetState = rate to isLoading,
+            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            label = "rateContent"
+        ) { (currentRate, loading) ->
+            when {
+                currentRate != null -> {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = stringResource(
+                                R.string.rate_format,
+                                currentRate.askRate.setScale(4, RoundingMode.HALF_UP).toPlainString(),
+                                currencyCode
+                            ),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = if (loading) {
+                                stringResource(R.string.rate_updates_automatically)
+                            } else {
+                                stringResource(R.string.rate_updates_automatically)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                        )
+                    }
+                }
+                loading -> {
+                    RateShimmer()
+                }
+                else -> {
+                    // Empty state - no rate and not loading
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
+            }
+        }
+    }
+}
+
 @PreviewLightDark
 @Composable
 private fun ExchangeScreenPreview() {
@@ -281,9 +325,50 @@ private fun ExchangeScreenPreview() {
         ExchangeScreenContent(
             state = ExchangeState(
                 usdcAmount = "100",
-                targetAmount = "1,750.00",
+                targetAmount = "1750.00",
                 selectedCurrency = Currency.MXN,
-                availableCurrencies = Currency.SUPPORTED
+                availableCurrencies = Currency.SUPPORTED,
+                exchangeRate = ExchangeRate(
+                    targetCurrency = Currency.MXN,
+                    askRate = BigDecimal("17.50"),
+                    bidRate = BigDecimal("17.40"),
+                    timestamp = Instant.now()
+                )
+            ),
+            snackbarHostState = SnackbarHostState(),
+            onDispatch = {}
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun ExchangeScreenLoadingPreview() {
+    DolarAppTheme {
+        ExchangeScreenContent(
+            state = ExchangeState(
+                isLoading = true,
+                exchangeRate = null
+            ),
+            snackbarHostState = SnackbarHostState(),
+            onDispatch = {}
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun ExchangeScreenErrorPreview() {
+    DolarAppTheme {
+        ExchangeScreenContent(
+            state = ExchangeState(
+                error = "Unable to connect. Check your internet connection.",
+                exchangeRate = ExchangeRate(
+                    targetCurrency = Currency.MXN,
+                    askRate = BigDecimal("17.50"),
+                    bidRate = BigDecimal("17.40"),
+                    timestamp = Instant.now()
+                )
             ),
             snackbarHostState = SnackbarHostState(),
             onDispatch = {}
