@@ -78,7 +78,7 @@ fun ExchangeScreen(
     ExchangeScreenContent(
         state = state,
         snackbarHostState = snackbarHostState,
-        onIntent = viewModel::onIntent
+        onDispatch = viewModel::onDispatch
     )
 }
 
@@ -87,7 +87,7 @@ fun ExchangeScreen(
 private fun ExchangeScreenContent(
     state: ExchangeState,
     snackbarHostState: SnackbarHostState,
-    onIntent: (ExchangeIntent) -> Unit
+    onDispatch: (ExchangeIntent) -> Unit
 ) {
     var showCurrencySheet by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState()
@@ -144,9 +144,9 @@ private fun ExchangeScreenContent(
                 val topAmount = if (state.isSwapped) state.targetAmount else state.usdcAmount
                 val topLabel = youSendLabel
                 val onTopAmountChange: (String) -> Unit = if (state.isSwapped) {
-                    { onIntent(ExchangeIntent.UpdateTargetAmount(it)) }
+                    { onDispatch(ExchangeIntent.UpdateTargetAmount(it)) }
                 } else {
-                    { onIntent(ExchangeIntent.UpdateUsdcAmount(it)) }
+                    { onDispatch(ExchangeIntent.UpdateUsdcAmount(it)) }
                 }
 
                 CurrencyInputField(
@@ -164,7 +164,7 @@ private fun ExchangeScreenContent(
 
                 // Swap button
                 SwapButton(
-                    onClick = { onIntent(ExchangeIntent.SwapCurrencies) }
+                    onClick = { onDispatch(ExchangeIntent.SwapCurrencies) }
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -174,9 +174,9 @@ private fun ExchangeScreenContent(
                 val bottomAmount = if (state.isSwapped) state.usdcAmount else state.targetAmount
                 val bottomLabel = youReceiveLabel
                 val onBottomAmountChange: (String) -> Unit = if (state.isSwapped) {
-                    { onIntent(ExchangeIntent.UpdateUsdcAmount(it)) }
+                    { onDispatch(ExchangeIntent.UpdateUsdcAmount(it)) }
                 } else {
-                    { onIntent(ExchangeIntent.UpdateTargetAmount(it)) }
+                    { onDispatch(ExchangeIntent.UpdateTargetAmount(it)) }
                 }
 
                 CurrencyInputField(
@@ -239,7 +239,7 @@ private fun ExchangeScreenContent(
                             color = MaterialTheme.colorScheme.error,
                             textAlign = TextAlign.Center
                         )
-                        TextButton(onClick = { onIntent(ExchangeIntent.RefreshRates) }) {
+                        TextButton(onClick = { onDispatch(ExchangeIntent.RefreshRates) }) {
                             Text(stringResource(R.string.retry))
                         }
                     }
@@ -266,7 +266,7 @@ private fun ExchangeScreenContent(
             currencies = state.availableCurrencies.ifEmpty { Currency.SUPPORTED },
             selectedCurrency = state.selectedCurrency,
             onCurrencySelected = { currency ->
-                onIntent(ExchangeIntent.SelectCurrency(currency))
+                onDispatch(ExchangeIntent.SelectCurrency(currency))
             },
             onDismiss = { showCurrencySheet = false },
             sheetState = sheetState
@@ -286,7 +286,7 @@ private fun ExchangeScreenPreview() {
                 availableCurrencies = Currency.SUPPORTED
             ),
             snackbarHostState = SnackbarHostState(),
-            onIntent = {}
+            onDispatch = {}
         )
     }
 }

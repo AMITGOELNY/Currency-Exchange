@@ -9,6 +9,7 @@ import com.dolarapp.exchange.domain.usecase.GetAvailableCurrenciesUseCase
 import com.dolarapp.exchange.domain.usecase.GetExchangeRatesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,23 +29,30 @@ class ExchangeViewModel @Inject constructor(
     private val _state = MutableStateFlow(ExchangeState())
     val state: StateFlow<ExchangeState> = _state.asStateFlow()
 
+    private val actions = MutableSharedFlow<ExchangeIntent>()
+
     private val _effects = Channel<ExchangeEffect>(Channel.BUFFERED)
     val effects = _effects.receiveAsFlow()
 
     private var exchangeRates: Map<String, ExchangeRate> = emptyMap()
 
     init {
+        observeActions()
         loadInitialData()
     }
 
-    fun onIntent(intent: ExchangeIntent) {
-        when (intent) {
-            is ExchangeIntent.UpdateUsdcAmount -> updateUsdcAmount(intent.amount)
-            is ExchangeIntent.UpdateTargetAmount -> updateTargetAmount(intent.amount)
-            is ExchangeIntent.SelectCurrency -> selectCurrency(intent.currency)
-            is ExchangeIntent.SwapCurrencies -> swapCurrencies()
-            is ExchangeIntent.RefreshRates -> refreshRates()
-            is ExchangeIntent.DismissError -> dismissError()
+    private fun observeActions() {
+        viewModelScope.launch {
+            actions.collect { intent ->
+                when (intent) {
+                    is ExchangeIntent.UpdateUsdcAmount -> updateUsdcAmount(intent.amount)
+                    is ExchangeIntent.UpdateTargetAmount -> updateTargetAmount(intent.amount)
+                    is ExchangeIntent.SelectCurrency -> selectCurrency(intent.currency)
+                    is ExchangeIntent.SwapCurrencies -> swapCurrencies()
+                    is ExchangeIntent.RefreshRates -> refreshRates()
+                    is ExchangeIntent.DismissError -> dismissError()
+                }
+            }
         }
     }
 
@@ -52,16 +60,14 @@ class ExchangeViewModel @Inject constructor(
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true) }
 
-            // Load available currencies
             getAvailableCurrencies()
                 .onSuccess { currencies ->
                     _state.update { it.copy(availableCurrencies = currencies) }
                 }
-                .onFailure { error ->
+                .onFailure {
                     _state.update { it.copy(availableCurrencies = Currency.SUPPORTED) }
                 }
 
-            // Load exchange rates for all supported currencies
             loadExchangeRates()
         }
     }
@@ -108,15 +114,14 @@ class ExchangeViewModel @Inject constructor(
         calculateUsdcAmount(amount)
     }
 
-    private fun selectCurrency(currency: Currency) {
+    private suspend fun selectCurrency(currency: Currency) {
         val rate = exchangeRates[currency.code]
         _state.update { it.copy(selectedCurrency = currency, exchangeRate = rate) }
         recalculateConversion()
-
-        viewModelScope.launch { _effects.send(ExchangeEffect.HapticFeedback) }
+        _effects.send(ExchangeEffect.HapticFeedback)
     }
 
-    private fun swapCurrencies() {
+    private suspend fun swapCurrencies() {
         _state.update {
             it.copy(
                 isSwapped = !it.isSwapped,
@@ -125,15 +130,12 @@ class ExchangeViewModel @Inject constructor(
                 activeField = if (it.activeField == InputField.USDC) InputField.TARGET else InputField.USDC
             )
         }
-
-        viewModelScope.launch { _effects.send(ExchangeEffect.HapticFeedback) }
+        _effects.send(ExchangeEffect.HapticFeedback)
     }
 
-    private fun refreshRates() {
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true) }
-            loadExchangeRates()
-        }
+    private suspend fun refreshRates() {
+        _state.update { it.copy(isLoading = true) }
+        loadExchangeRates()
     }
 
     private fun dismissError() {
@@ -180,6 +182,11 @@ class ExchangeViewModel @Inject constructor(
 
     private fun isValidInput(input: String): Boolean {
         if (input.isEmpty()) return true
+
         return input.matches(Regex("^\\d*\\.?\\d*$"))
+    }
+
+    fun onDispatch(intent: ExchangeIntent) {
+        viewModelScope.launch { actions.emit(intent) }
     }
 }
