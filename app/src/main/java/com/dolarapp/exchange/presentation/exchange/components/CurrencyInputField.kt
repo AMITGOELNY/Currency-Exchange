@@ -33,12 +33,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dolarapp.exchange.R
 import com.dolarapp.exchange.domain.model.Currency
 import com.dolarapp.exchange.presentation.theme.DolarAppTheme
 
@@ -118,7 +120,7 @@ fun CurrencyInputField(
                 if (onCurrencyClick != null) {
                     Icon(
                         imageVector = Icons.Default.KeyboardArrowDown,
-                        contentDescription = "Select currency",
+                        contentDescription = stringResource(R.string.select_currency_desc),
                         modifier = Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -132,6 +134,7 @@ fun CurrencyInputField(
                 modifier = Modifier.weight(1f),
                 contentAlignment = Alignment.CenterEnd
             ) {
+                val placeholder = stringResource(R.string.amount_placeholder)
                 BasicTextField(
                     value = amount,
                     onValueChange = onAmountChange,
@@ -153,7 +156,7 @@ fun CurrencyInputField(
                         Box(contentAlignment = Alignment.CenterEnd) {
                             if (amount.isEmpty()) {
                                 Text(
-                                    text = "0.00",
+                                    text = placeholder,
                                     style = TextStyle(
                                         fontSize = 28.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),

@@ -1,13 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">DolarApp</string>
-    <string name="exchange_calculator">Exchange calculator</string>
-    <string name="choose_currency">Choose currency</string>
-    <string name="usdc">USDc</string>
-    <string name="swap_currencies">Swap currencies</string>
-    <string name="enter_amount">Enter amount</string>
-    <string name="rate_format">1 USDc = %1$s %2$s</string>
-    <string name="error_loading_rates">Error loading exchange rates</string>
+
+    <!-- Exchange Screen -->
+    <string name="currency_exchange_title">Currency Exchange</string>
+    <string name="you_send">You send</string>
+    <string name="you_receive">You receive</string>
+    <string name="rate_format">1 USDC = %1$s %2$s</string>
+    <string name="rate_updates_automatically">Rate updates automatically</string>
     <string name="retry">Retry</string>
-    <string name="last_updated">Last updated: %1$s</string>
+
+    <!-- Currency Bottom Sheet -->
+    <string name="select_currency">Select Currency</string>
+    <string name="selected">Selected</string>
+
+    <!-- Currency Names -->
+    <string name="currency_name_usdc">US Dollar Coin</string>
+    <string name="currency_name_mxn">Mexican Peso</string>
+    <string name="currency_name_ars">Argentine Peso</string>
+    <string name="currency_name_brl">Brazilian Real</string>
+    <string name="currency_name_cop">Colombian Peso</string>
+
+    <!-- Accessibility -->
+    <string name="select_currency_desc">Select currency</string>
+    <string name="swap_currencies">Swap currencies</string>
+
+    <!-- Input -->
+    <string name="amount_placeholder">0.00</string>
 </resources>

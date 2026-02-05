@@ -97,40 +97,23 @@ class ExchangeViewModel @Inject constructor(
     private fun updateUsdcAmount(amount: String) {
         if (!isValidInput(amount)) return
 
-        _state.update {
-            it.copy(
-                usdcAmount = amount,
-                activeField = InputField.USDC
-            )
-        }
+        _state.update { it.copy(usdcAmount = amount, activeField = InputField.USDC) }
         calculateTargetAmount(amount)
     }
 
     private fun updateTargetAmount(amount: String) {
         if (!isValidInput(amount)) return
 
-        _state.update {
-            it.copy(
-                targetAmount = amount,
-                activeField = InputField.TARGET
-            )
-        }
+        _state.update { it.copy(targetAmount = amount, activeField = InputField.TARGET) }
         calculateUsdcAmount(amount)
     }
 
     private fun selectCurrency(currency: Currency) {
         val rate = exchangeRates[currency.code]
-        _state.update {
-            it.copy(
-                selectedCurrency = currency,
-                exchangeRate = rate
-            )
-        }
+        _state.update { it.copy(selectedCurrency = currency, exchangeRate = rate) }
         recalculateConversion()
 
-        viewModelScope.launch {
-            _effects.send(ExchangeEffect.HapticFeedback)
-        }
+        viewModelScope.launch { _effects.send(ExchangeEffect.HapticFeedback) }
     }
 
     private fun swapCurrencies() {
@@ -143,9 +126,7 @@ class ExchangeViewModel @Inject constructor(
             )
         }
 
-        viewModelScope.launch {
-            _effects.send(ExchangeEffect.HapticFeedback)
-        }
+        viewModelScope.launch { _effects.send(ExchangeEffect.HapticFeedback) }
     }
 
     private fun refreshRates() {

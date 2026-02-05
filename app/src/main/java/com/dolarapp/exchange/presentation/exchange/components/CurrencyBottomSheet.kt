@@ -23,9 +23,11 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dolarapp.exchange.R
 import com.dolarapp.exchange.domain.model.Currency
 import com.dolarapp.exchange.presentation.theme.DolarAppTheme
 
@@ -48,7 +50,7 @@ fun CurrencyBottomSheet(
             modifier = Modifier.padding(bottom = 32.dp)
         ) {
             Text(
-                text = "Select Currency",
+                text = stringResource(R.string.select_currency),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
             )
@@ -100,7 +102,7 @@ private fun CurrencyItem(
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    text = getCurrencyName(currency.code),
+                    text = getCurrencyNameRes(currency.code),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -110,19 +112,20 @@ private fun CurrencyItem(
         if (isSelected) {
             Icon(
                 imageVector = Icons.Default.Check,
-                contentDescription = "Selected",
+                contentDescription = stringResource(R.string.selected),
                 tint = MaterialTheme.colorScheme.primary
             )
         }
     }
 }
 
-private fun getCurrencyName(code: String): String = when (code) {
-    "USDC" -> "US Dollar Coin"
-    "MXN" -> "Mexican Peso"
-    "ARS" -> "Argentine Peso"
-    "BRL" -> "Brazilian Real"
-    "COP" -> "Colombian Peso"
+@Composable
+private fun getCurrencyNameRes(code: String): String = when (code) {
+    "USDC" -> stringResource(R.string.currency_name_usdc)
+    "MXN" -> stringResource(R.string.currency_name_mxn)
+    "ARS" -> stringResource(R.string.currency_name_ars)
+    "BRL" -> stringResource(R.string.currency_name_brl)
+    "COP" -> stringResource(R.string.currency_name_cop)
     else -> code
 }
 

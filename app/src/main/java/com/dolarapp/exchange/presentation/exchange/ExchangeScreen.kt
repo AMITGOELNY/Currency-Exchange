@@ -38,17 +38,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dolarapp.exchange.R
 import com.dolarapp.exchange.domain.model.Currency
 import com.dolarapp.exchange.presentation.exchange.components.CurrencyBottomSheet
 import com.dolarapp.exchange.presentation.exchange.components.CurrencyInputField
 import com.dolarapp.exchange.presentation.exchange.components.SwapButton
 import com.dolarapp.exchange.presentation.theme.DolarAppTheme
 import kotlinx.coroutines.flow.collectLatest
+import java.math.RoundingMode
 
 @Composable
 fun ExchangeScreen(
@@ -95,12 +98,15 @@ private fun ExchangeScreenContent(
         label = "contentAlpha"
     )
 
+    val youSendLabel = stringResource(R.string.you_send)
+    val youReceiveLabel = stringResource(R.string.you_receive)
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Text(
-                        text = "Currency Exchange",
+                        text = stringResource(R.string.currency_exchange_title),
                         style = MaterialTheme.typography.titleLarge
                     )
                 },
@@ -136,7 +142,7 @@ private fun ExchangeScreenContent(
                 // Top input field (USDC or Target based on swap state)
                 val topCurrency = if (state.isSwapped) state.selectedCurrency else Currency.USDC
                 val topAmount = if (state.isSwapped) state.targetAmount else state.usdcAmount
-                val topLabel = if (state.isSwapped) "You send" else "You send"
+                val topLabel = youSendLabel
                 val onTopAmountChange: (String) -> Unit = if (state.isSwapped) {
                     { onIntent(ExchangeIntent.UpdateTargetAmount(it)) }
                 } else {
@@ -166,7 +172,7 @@ private fun ExchangeScreenContent(
                 // Bottom input field (Target or USDC based on swap state)
                 val bottomCurrency = if (state.isSwapped) Currency.USDC else state.selectedCurrency
                 val bottomAmount = if (state.isSwapped) state.usdcAmount else state.targetAmount
-                val bottomLabel = if (state.isSwapped) "You receive" else "You receive"
+                val bottomLabel = youReceiveLabel
                 val onBottomAmountChange: (String) -> Unit = if (state.isSwapped) {
                     { onIntent(ExchangeIntent.UpdateUsdcAmount(it)) }
                 } else {
@@ -198,12 +204,16 @@ private fun ExchangeScreenContent(
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
-                                text = "1 USDC = ${rate.askRate.setScale(4, java.math.RoundingMode.HALF_UP)} ${state.selectedCurrency.code}",
+                                text = stringResource(
+                                    R.string.rate_format,
+                                    rate.askRate.setScale(4, RoundingMode.HALF_UP).toPlainString(),
+                                    state.selectedCurrency.code
+                                ),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(
-                                text = "Rate updates automatically",
+                                text = stringResource(R.string.rate_updates_automatically),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                             )
@@ -230,7 +240,7 @@ private fun ExchangeScreenContent(
                             textAlign = TextAlign.Center
                         )
                         TextButton(onClick = { onIntent(ExchangeIntent.RefreshRates) }) {
-                            Text("Retry")
+                            Text(stringResource(R.string.retry))
                         }
                     }
                 }

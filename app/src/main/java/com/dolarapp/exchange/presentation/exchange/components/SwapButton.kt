@@ -23,8 +23,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.dolarapp.exchange.R
 import com.dolarapp.exchange.presentation.theme.DolarAppTheme
 
 @Composable
@@ -60,7 +62,7 @@ fun SwapButton(
     ) {
         Icon(
             imageVector = Icons.Default.Refresh,
-            contentDescription = "Swap currencies",
+            contentDescription = stringResource(R.string.swap_currencies),
             tint = MaterialTheme.colorScheme.onPrimary,
             modifier = Modifier
                 .size(28.dp)
