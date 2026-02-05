@@ -84,7 +84,7 @@ fun ExchangeScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ExchangeScreenContent(
+internal fun ExchangeScreenContent(
     state: ExchangeState,
     snackbarHostState: SnackbarHostState,
     onDispatch: (ExchangeIntent) -> Unit

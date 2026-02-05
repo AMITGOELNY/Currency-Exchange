@@ -133,10 +133,6 @@ private fun getCurrencyNameRes(code: String): String = when (code) {
 @Composable
 private fun CurrencyItemPreview() {
     DolarAppTheme {
-        CurrencyItem(
-            currency = Currency.MXN,
-            isSelected = true,
-            onClick = {}
-        )
+        CurrencyItem(currency = Currency.MXN, isSelected = true, onClick = {})
     }
 }

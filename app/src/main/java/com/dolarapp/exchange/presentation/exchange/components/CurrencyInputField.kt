@@ -64,10 +64,7 @@ fun CurrencyInputField(
         label = "borderColor"
     )
 
-    val scale by animateFloatAsState(
-        targetValue = if (isFocused) 1.02f else 1f,
-        label = "scale"
-    )
+    val scale by animateFloatAsState(targetValue = if (isFocused) 1.02f else 1f, label = "scale")
 
     Column(modifier = modifier) {
         if (label != null) {
