@@ -18,6 +18,6 @@ data class TickerResponse(
     @SerialName("bid")
     val bid: String, // Bidding price (sell target currency)
 
-    @SerialName("created_at")
+    @SerialName("date")
     val createdAt: String, // ISO timestamp
 )

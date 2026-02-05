@@ -6,7 +6,7 @@ import retrofit2.http.Query
 
 /**
  * Retrofit interface for the Dolar API.
- * Base URL: https://api.dfrapp.com/
+ * Base URL: https://api.dolarapp.dev/
  */
 interface DolarApiService {
 
@@ -29,6 +29,6 @@ interface DolarApiService {
     suspend fun getAvailableCurrencies(): List<String>
 
     companion object {
-        const val BASE_URL = "https://api.dfrapp.com/"
+        const val BASE_URL = "https://api.dolarapp.dev/"
     }
 }
